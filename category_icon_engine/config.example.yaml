@@ -1,0 +1,93 @@
+# Скопируйте в config.yaml:  Copy-Item config.example.yaml config.yaml
+# Пути ниже — относительно каталога category_icon_engine (откуда запускаешь python …).
+
+# SQL-дамп категорий (не в git): положи файл рядом с репо или укажи абсолютный путь.
+sql_path: "../catalog_dump.sql"
+
+# BFL: переменная BFL_API_KEY или первая строка файла (создай в корне репозитория ../flaxapi)
+api_key_file: "../flaxapi"
+
+bfl:
+  base_url: "https://api.bfl.ai"
+  # см. https://docs.bfl.ai/api-reference — имя эндпоинта может меняться
+  model_path: "/v1/flux-2-klein-4b"
+  width: 512
+  height: 512
+
+generation:
+  # sql — имена из SQL + prompt.template в config
+  # llm_jsonl — строки из category_grouped_prompts.jsonl (поле full_prompt), реплики в папки имя_из_sql_id_lang
+  source: "sql"
+  # После openai describe — обычно llm_v2/category_grouped_prompts.jsonl
+  llm_jsonl_path: "../llm_v2/category_grouped_prompts.jsonl"
+  langs_expand: ["de", "en"]
+  # Одна иконка на category_id: берём название из этого языка (только source: sql)
+  primary_lang: "de"
+  # true — не дергаем API, только лог и манифест «planned»
+  dry_run: true
+  # Режим запуска:
+  # - random_one: 1 случайная категория из всех
+  # - random_batch: случайная пачка size
+  # - sequential: по порядку от первой категории до последней (или limit)
+  mode: "random_batch"
+  # Размер пачки (используется для random_batch; также как дефолтный limit для sequential в UI)
+  batch_size: 12
+  # Ограничение по количеству (0 = без ограничения)
+  limit: 0
+  random_seed: 42
+  # Параллельность (кол-во одновременных генераций)
+  workers: 1
+  # пауза между запросами (сек), чтобы не упираться в лимиты
+  delay_seconds: 1.5
+  # true — только image_raw.png от BFL; false — rembg → image.png в каждой реплике
+  skip_remove_background: false
+  # true — папки 00001_Name_id_lang (удобно сортировать и батчить rembg по прогону)
+  llm_folder_row_prefix: false
+
+paths:
+  output_dir: "output"
+  manifest_dir: "runs"
+
+openai_describe:
+  api_key_file: "../openaiapi"
+  model: "gpt-4o-mini"
+  jsonl_path: "../llm_v/category_grouped_prompts.jsonl"
+  # Исходник только читается. Результат — копия с новыми описаниями (и синхронным слотом в full_prompt + semantic_source).
+  # Если не задано: при jsonl в папке llm_v пишется sibling llm_v2/<то же имя файла>.
+  output_jsonl_path: "../llm_v2/category_grouped_prompts.jsonl"
+  # Одновременных запросов к OpenAI (1 = медленнее всего прогона). При 429 — уменьшить parallel.
+  parallel: 12
+  sleep_seconds: 0.03
+  timeout_seconds: 120
+  temperature: 0.55
+
+# Не используется run.py: генерация пишет только output/generate/…; rembg — отдельно: run_nobg.py → output/nobg/…
+postprocess:
+  remove_background:
+    # после: pip install -r requirements.txt
+    # первый запуск rembg скачает модель (~176MB), дальше офлайн
+    enabled: false
+    engine: rembg
+    # оставить исходник с фоном рядом (удобно для сравнения)
+    keep_raw: true
+
+# Параметры run_nobg.py (удаление фона). rembg — нейросеть, не chroma-key; чистый #ffffff часто хуже для белых товаров.
+nobg:
+  rembg:
+    model: "isnet-general-use"
+    alpha_matting: true
+    alpha_matting_foreground_threshold: 200
+    alpha_matting_background_threshold: 15
+    alpha_matting_erode_size: 8
+    post_process_mask: false
+
+prompt:
+  # {category} — из SQL; {background_hex} — ровный фон в генерации (холодный светлый тон реже сливается со светлым пластиком/металлом, чем #f5f5f5).
+  background_hex: "#dce8f5"
+  template: |
+    Professional e-commerce category icon, square composition.
+    Shop category label (often German compound words in this catalog): "{category}".
+    Subject: one concrete, photorealistic purchasable product that EU shoppers expect when they open this shelf — interpret the label using normal German retail / hardware-garden-store meaning, not abstract art or random objects. Compound German names map to the single dominant physical article for that keyword (as in a Baumarkt or garden catalog), not metaphorical imagery.
+    Background: solid flat studio color exactly {background_hex}, no gradients, no props, no floor or horizon.
+    Style: photorealistic product shot, sharp focus, soft even studio lighting, centered, no text, no logos, no watermark, no people unless the category itself implies human-relevant goods (then show only the product).
+    Framing: product fills roughly 70–85% of frame, small margin.

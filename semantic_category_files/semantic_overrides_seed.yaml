@@ -1,0 +1,13 @@
+# Manual semantic overrides for image generation
+# key: German category name from SQL
+# value: short English subject_en for FLUX prompt
+Holzschaukeln: "freestanding wooden outdoor children's swing set"
+Nestschaukeln: "round nest swing for children"
+Schlauchwagen: "garden hose reel cart"
+Komposter: "garden compost bin"
+Hochbeete: "raised garden bed planter"
+Briefkästen: "wall-mounted mailbox"
+Gartenpumpen: "garden water pump"
+Gewächshäuser: "garden greenhouse"
+Gartenschläuche: "coiled garden hose"
+Rasenmäher: "walk-behind lawn mower"

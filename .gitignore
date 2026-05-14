@@ -1,0 +1,38 @@
+# секреты (положи рядом с репо после клона)
+flaxapi
+openaiapi
+.env
+*.pem
+
+# дампы БД (большие; путь в config.yaml укажи локально)
+*.sql
+
+# артефакты пайплайна
+output/
+runs/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# локальный конфиг движка
+category_icon_engine/config.yaml
+category_icon_engine/run.zip
+
+# мусор у корня
+/image.png
+/image_nobg.png
+
+# бэкапы jsonl при правках
+llm_v2/*.bak*
+**/category_grouped_prompts.jsonl.bak*
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+
+# локальные заметки (инструкции в README.md)
+/doc
